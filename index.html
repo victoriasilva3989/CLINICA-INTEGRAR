@@ -254,7 +254,8 @@
   .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;}
   .card h3{font-size:15px;font-weight:500;color:var(--ink);margin-bottom:4px;}
   .card .desc{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;}
-  .chart-wrap{position:relative;height:260px;}
+  .chart-wrap{position:relative;height:300px;}
+  .chart-wrap.tall{height:340px;}
 
   .legend-companies{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;}
   .legend-companies .li{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);}
@@ -468,6 +469,11 @@
         <div class="desc">Comparativo mensal — identifica onde a rentabilidade está subindo ou caindo.</div>
         <div class="chart-wrap"><canvas id="chartConsolProfit"></canvas></div>
       </div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Receita, lucro e margem do grupo</h3>
+        <div class="desc">Soma das empresas: receita bruta e lucro líquido em barras; a linha mostra a margem líquida sobre a receita líquida (eixo da direita).</div>
+        <div class="chart-wrap tall"><canvas id="chartConsolResultado"></canvas></div>
+      </div>
 
       <div class="grid-2">
         <div class="card">
@@ -501,19 +507,7 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>Propaganda + Marketing × Faturamento (consolidado)</h3>
-          <div class="desc">Soma das empresas do grupo.</div>
-          <div class="chart-wrap"><canvas id="chartConsolMkt"></canvas></div>
-        </div>
-        <div class="card">
-          <h3>% investido em marketing (consolidado)</h3>
-          <div class="desc">Propaganda + assessoria de marketing das empresas do grupo como % do faturamento total.</div>
-          <div class="chart-wrap"><canvas id="chartConsolMktPct"></canvas></div>
-        </div>
-      </div>
-
+      
       <div class="card" style="margin-bottom:16px;">
         <h3>Indicadores consolidados</h3>
         <div class="desc">Soma / recálculo das empresas do grupo para o mês selecionado — não é média simples dos indicadores individuais.</div>
@@ -1469,10 +1463,10 @@ function buildCompanyViews(){
         <div id="insights-${key}"></div>
       </div>
       <div class="grid-2">
-        <div class="card">
+        <div class="card" style="${c.frete?'':'grid-column:1/-1'}">
           <h3>Receita × lucro líquido${HISTORICO_EXTRA[key]?' — com histórico':' — 6 meses'}</h3>
           <div class="desc">${HISTORICO_EXTRA[key] ? `Evolução mensal de ${c.label}. Barras mais claras à esquerda = histórico do relatório em PowerPoint${HISTORICO_EXTRA[key].ajustado?'':' (ainda não ajustado)'}, sem detalhamento de lucro.` : `Evolução mensal de ${c.label}.`}</div>
-          <div class="chart-wrap"><canvas id="chart-${key}-line"></canvas></div>
+          <div class="chart-wrap tall"><canvas id="chart-${key}-line"></canvas></div>
         </div>
         ${c.frete ? `
         <div class="card">
@@ -1484,6 +1478,12 @@ function buildCompanyViews(){
           <button class="csw-btn" style="width:100%;color:#fff;background:${c.colorHex};border:none;" onclick="showTab('FRETE'); setFreteScope('${key}')">Abrir módulo de frete →</button>
         </div>
         ` : ''}
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Para onde vai a receita</h3>
+        <div class="desc">Cada mês: impostos, custos e despesas (pessoal, administrativas e vendas) empilhados, com a receita bruta na linha. O que sobra da linha é o resultado.</div>
+        <div class="chart-wrap tall"><canvas id="chart-${key}-comp"></canvas></div>
       </div>
 
       <div class="card" style="margin-bottom:16px;">
@@ -1521,19 +1521,6 @@ function buildCompanyViews(){
           <h3>Alíquota efetiva de impostos</h3>
           <div class="desc">Impostos totais como % do faturamento, mês a mês.</div>
           <div class="chart-wrap"><canvas id="chart-${key}-taxpct"></canvas></div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>Propaganda + Marketing × Faturamento</h3>
-          <div class="desc">Investimento total em propaganda/publicidade e assessoria de marketing, comparado à receita bruta.</div>
-          <div class="chart-wrap"><canvas id="chart-${key}-mkt"></canvas></div>
-        </div>
-        <div class="card">
-          <h3>% investido em marketing</h3>
-          <div class="desc">Propaganda + assessoria de marketing como % do faturamento, mês a mês.</div>
-          <div class="chart-wrap"><canvas id="chart-${key}-mktpct"></canvas></div>
         </div>
       </div>
 
@@ -1931,7 +1918,10 @@ function renderHistorico(){
 function baseBarOptions(){
   return {
     responsive:true, maintainAspectRatio:false,
-    plugins:{ legend:{position:'bottom', labels:{font:{family:'DM Sans',size:11.5}, color:'#8B867B', boxWidth:9, boxHeight:9, usePointStyle:true, pointStyle:'circle'}} },
+    interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{position:'top', align:'end', labels:{font:{family:'DM Sans',size:11.5}, color:'#6F6A5E', boxWidth:9, boxHeight:9, usePointStyle:true, pointStyle:'circle'}},
+      tooltip:{backgroundColor:'#2F2D22', titleFont:{family:'DM Sans',size:12,weight:'600'}, bodyFont:{family:'DM Sans',size:12}, padding:10, boxPadding:4,
+        callbacks:{ label:c=>' '+c.dataset.label+': '+(c.dataset.yAxisID==='y1'?(c.parsed.y.toFixed(1)+'%'):fmtBRL(c.parsed.y)) } } },
     scales:{
       x:{ grid:{display:false}, ticks:{font:{family:'DM Sans',size:10.5}, color:'#8B867B'} },
       y:{ grid:{color:'#F2F1EB'}, ticks:{font:{family:'DM Sans',size:10.5}, color:'#8B867B', callback:v=>fmtNum(v)} }
@@ -2007,18 +1997,17 @@ function renderConsol(){
 
   if(charts.consolLine) charts.consolLine.destroy();
   charts.consolLine = new Chart(document.getElementById('chartConsolLine'),{
-    type:'line',
+    type:'bar',
     data:{
       labels: fullLabels,
       datasets: Object.entries(COMPANIES).map(([k,c])=>({
         label:c.label,
         data: fullMonthKeys.map(m=> allMonths.includes(m) ? valByCode(k,'dre','1',m) : getHistoricValue(k,m)),
-        borderColor:c.colorHex, backgroundColor:c.colorHex+'22',
-        tension:.35, fill:false, pointRadius:3, borderWidth:2.2,
-        spanGaps:true,
+        backgroundColor:c.colorHex, borderRadius:3, stack:'rb', maxBarThickness:56,
       }))
     },
-    options: baseBarOptions()
+    options: (()=>{ const o=baseBarOptions(); o.scales.x.stacked=true; o.scales.y.stacked=true;
+      o.plugins.tooltip.callbacks.footer=items=>'Total: '+fmtBRL(items.reduce((a,i)=>a+(i.parsed.y||0),0)); return o; })()
   });
 
   if(charts.consolPie) charts.consolPie.destroy();
@@ -2034,24 +2023,36 @@ function renderConsol(){
   });
 
   if(charts.consolProfit) charts.consolProfit.destroy();
+  const profitSets = Object.entries(COMPANIES).map(([k,c])=>({
+    type:'bar', label:c.label, data: monthKeys.map(m=>getVal(k,'dre','LUCRO LÍQUIDO',m) || 0),
+    backgroundColor:c.colorHex, borderRadius:3, maxBarThickness:34, order:2 }));
+  const profitTotal = monthKeys.map((m,i)=> profitSets.reduce((a,d)=>a+d.data[i],0));
   charts.consolProfit = new Chart(document.getElementById('chartConsolProfit'),{
-    type:'bar',
-    data:{
-      labels: months,
-      datasets: Object.entries(COMPANIES).map(([k,c])=>({
-        label:c.label,
-        data: monthKeys.map(m=>getVal(k,'dre','LUCRO LÍQUIDO',m) || 0),
-        backgroundColor:c.colorHex, borderRadius:4,
-      }))
-    },
+    data:{ labels: months, datasets:[ ...profitSets,
+      {type:'line', label:'Total do grupo', data:profitTotal, borderColor:'#2F2D22', backgroundColor:'#2F2D22', borderWidth:2.4, pointRadius:4, tension:.25, order:1} ] },
     options: baseBarOptions()
+  });
+
+  // Receita, lucro e margem do grupo
+  const rbSum = monthKeys.map(m=>Object.keys(COMPANIES).reduce((a,k)=>a+(valByCode(k,'dre','1',m)||0),0));
+  const rlSum = monthKeys.map(m=>Object.keys(COMPANIES).reduce((a,k)=>a+(getVal(k,'dre','RECEITA LÍQUIDA',m)||0),0));
+  const mg = profitTotal.map((v,i)=> rlSum[i] ? Math.round(v/rlSum[i]*1000)/10 : 0);
+  if(charts.consolResultado) charts.consolResultado.destroy();
+  const ro = baseBarOptions();
+  ro.scales.y1 = {position:'right', grid:{display:false}, ticks:{font:{family:'DM Sans',size:10.5}, color:'#8B867B', callback:v=>v+'%'}};
+  charts.consolResultado = new Chart(document.getElementById('chartConsolResultado'),{
+    data:{ labels: months, datasets:[
+      {type:'bar', label:'Receita bruta', data:rbSum, backgroundColor:'#D8D3C4', borderRadius:4, maxBarThickness:48, order:3},
+      {type:'bar', label:'Lucro líquido', data:profitTotal, backgroundColor:profitTotal.map(v=>v>=0?'#7F9A5A':'#B4573F'), borderRadius:4, maxBarThickness:48, order:2},
+      {type:'line', label:'Margem líquida', data:mg, yAxisID:'y1', borderColor:'#4A4834', backgroundColor:'#4A4834', borderWidth:2.4, pointRadius:4, tension:.25, order:1}
+    ]},
+    options: ro
   });
 
   renderConsolFaturamentoAnual();
   renderConsolCaixaFinal();
   renderConsolFclChart();
   renderConsolTaxChart();
-  renderConsolMktChart();
 }
 
 function renderConsolFaturamentoAnual(){
@@ -2101,9 +2102,9 @@ function renderConsolFclChart(){
   const data = months.map(m => Object.keys(COMPANIES).reduce((s,k)=> s + (getVal(k,'dfc','FLUXO DE CAIXA LIVRE',m) || 0), 0));
   if(charts.consolFcl) charts.consolFcl.destroy();
   charts.consolFcl = new Chart(el,{
-    type:'line',
+    type:'bar',
     data:{ labels: months.map(m=>ptMonth(mKeyToShort(m))),
-      datasets:[{label:'Fluxo de Caixa Livre (consolidado)', data, borderColor:'#454138', backgroundColor:'#45413822', tension:.3, borderWidth:2.4, pointRadius:3, fill:true}] },
+      datasets:[{label:'Fluxo de caixa livre (consolidado)', data, backgroundColor:data.map(v=>v>=0?'#7F9A5A':'#B4573F'), borderRadius:4, maxBarThickness:56}] },
     options: baseBarOptions()
   });
 }
@@ -2183,12 +2184,14 @@ function renderCompanyCharts(key){
       labels: [...histLabels, ...DATA[key].serie_6m.map(s=>ptMonth(mKeyToShort(s.mes)))],
       datasets:[
         {type:'bar', label:'Receita bruta', data:[...histReceita, ...DATA[key].serie_6m.map(s=>s.receita_bruta)],
-          backgroundColor: [...histReceita.map(()=>c.colorHex+'18'), ...DATA[key].serie_6m.map(()=>c.colorHex+'33')], borderRadius:4, order:2},
-        {type:'line', label:'Lucro líquido', data:[...histLucro, ...DATA[key].serie_6m.map(s=>s.lucro_liquido)],
-          borderColor:c.colorHex, backgroundColor:c.colorHex, tension:.3, borderWidth:2.4, pointRadius:3, order:1, spanGaps:false}
+          backgroundColor: [...histReceita.map(()=>c.colorHex+'18'), ...DATA[key].serie_6m.map(()=>c.colorHex+'55')], borderRadius:4, maxBarThickness:44, order:3},
+        {type:'bar', label:'Lucro líquido', data:[...histLucro, ...DATA[key].serie_6m.map(s=>s.lucro_liquido)],
+          backgroundColor:[...histLucro.map(()=>c.colorHex), ...DATA[key].serie_6m.map(s=>s.lucro_liquido>=0?'#7F9A5A':'#B4573F')], borderRadius:4, maxBarThickness:44, order:2},
+        {type:'line', label:'Margem líquida', yAxisID:'y1', data:[...histLucro, ...DATA[key].serie_6m.map(s=>s.receita_liquida?Math.round(s.lucro_liquido/s.receita_liquida*1000)/10:0)],
+          borderColor:'#2F2D22', backgroundColor:'#2F2D22', tension:.25, borderWidth:2.4, pointRadius:4, order:1, spanGaps:false}
       ]
     },
-    options: baseBarOptions()
+    options: (()=>{ const o=baseBarOptions(); o.scales.y1={position:'right',grid:{display:false},ticks:{font:{family:'DM Sans',size:10.5},color:'#8B867B',callback:v=>v+'%'}}; return o; })()
   });
 
   renderRevenueHistoryChart(key);
@@ -2196,8 +2199,24 @@ function renderCompanyCharts(key){
   renderCaixaFinalChart(key);
   renderCashFlowChart(key);
   renderTaxChart(key);
-  renderMarketingChart(key);
+  renderCompanyComp(key);
 }
+
+function renderCompanyComp(key){
+  const el=document.getElementById('chart-'+key+'-comp'); if(!el) return;
+  const months=(STATEMENTS_HIST[key].dre_months||[]).slice(-12);
+  const v=(code,m)=>Math.abs(valByCode(key,'dre',code,m)||0);
+  const sets=[['Impostos e deduções',m=>v('2',m)+v('7',m),'#B4573F'],['Custos',m=>v('3',m),'#C7A76C'],
+    ['Despesas com pessoal',m=>v('4.1',m),'#6F7F9A'],['Despesas administrativas',m=>v('4.2',m),'#9A8BB0'],['Despesas com vendas',m=>v('4.3',m),'#8FB3A8']];
+  if(charts['comp-'+key]) charts['comp-'+key].destroy();
+  const o=baseBarOptions(); o.scales.x.stacked=true; o.scales.y.stacked=true;
+  o.plugins.tooltip.callbacks.footer=items=>'Gastos: '+fmtBRL(items.filter(i=>i.dataset.type!=='line').reduce((a,i)=>a+(i.parsed.y||0),0));
+  charts['comp-'+key]=new Chart(el,{data:{labels:months.map(m=>ptMonth(mKeyToShort(m))),datasets:[
+    ...sets.map(([l,f,col])=>({type:'bar',label:l,data:months.map(f),backgroundColor:col,stack:'g',maxBarThickness:56})),
+    {type:'line',label:'Receita bruta',data:months.map(m=>valByCode(key,'dre','1',m)||0),borderColor:'#2F2D22',backgroundColor:'#2F2D22',borderWidth:2.4,pointRadius:4,tension:.2}
+  ]},options:o});
+}
+
 
 function allMonths(key){ return STATEMENTS_HIST[key].dre_months; }
 
