@@ -429,6 +429,8 @@
     </div>
     <div class="who">
       <span class="badge" id="whoBadge"></span>
+      <span id="refreshLabel" style="font-size:12px;opacity:.75;margin-right:8px;"></span>
+      <button id="refreshBtn" onclick="refreshData()">Atualizar dados</button>
       <button onclick="logout()">Sair</button>
     </div>
   </header>
@@ -792,12 +794,19 @@ function detectIndicatorTipo(nome) {
 }
 
 async function fetchCompany(key, url) {
-  const res = await fetch(url, { method: 'GET' });
+  const res = await fetch(url, { method: 'GET', cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status + ' ao buscar ' + key);
   return await res.json();
 }
 
 const INDICATOR_EXCLUDE = [
+  'QUANTIDADE DE CLIENTES ADQUIRIDOS',
+  'CLIENTES ADQUIRIDOS',
+  'UNIDADES VENDIDAS',
+  'TICKET MÉDIO',
+  'TICKET MÉDIO POR CLIENTE',
+  'TICKET MEDIO',
+  'TICKET MEDIO POR CLIENTE',
   'MARGEM DE LUCRO DESEJADA (%)',
   '% LUCRO LÍQUIDO X FATURAMENTO',
   'AUMENTO X QUEDA NOS GASTOS FIXOS',
@@ -1055,10 +1064,6 @@ function buildConsolidated() {
     'Margem de Contribuição (%)': {tipo:'pct', valores:{}},
     'Ponto de Equilíbrio': {tipo:'brl', valores:{}},
     'Meta de Vendas': {tipo:'brl', valores:{}},
-    'Clientes Adquiridos': {tipo:'num', valores:{}},
-    'Unidades Vendidas': {tipo:'num', valores:{}},
-    'Ticket Médio': {tipo:'brl', valores:{}},
-    'Ticket Médio por Cliente': {tipo:'brl', valores:{}},
     '% Gastos Fixos / Faturamento': {tipo:'pct', valores:{}},
     '% Gastos Variáveis / Faturamento': {tipo:'pct', valores:{}},
     'Média de Margem Bruta': {tipo:'pct', valores:{}},
@@ -1091,10 +1096,6 @@ function buildConsolidated() {
     indSeries['Margem de Contribuição (%)'].valores[month] = rl ? Math.round(mc/rl*10000)/10000 : 0;
     indSeries['Ponto de Equilíbrio'].valores[month] = Math.round(pe*100)/100;
     indSeries['Meta de Vendas'].valores[month] = Math.round(meta*100)/100;
-    indSeries['Clientes Adquiridos'].valores[month] = clientes;
-    indSeries['Unidades Vendidas'].valores[month] = unidades;
-    indSeries['Ticket Médio'].valores[month] = unidades ? Math.round(rb/unidades*100)/100 : 0;
-    indSeries['Ticket Médio por Cliente'].valores[month] = clientes ? Math.round(rb/clientes*100)/100 : 0;
     indSeries['% Gastos Fixos / Faturamento'].valores[month] = rb ? Math.round(gf/rb*10000)/10000 : 0;
     indSeries['% Gastos Variáveis / Faturamento'].valores[month] = rb ? Math.round(gv/rb*10000)/10000 : 0;
     indSeries['Média de Margem Bruta'].valores[month] = rl ? Math.round(lb/rl*10000)/10000 : 0;
@@ -1377,6 +1378,33 @@ async function tryLogin(){
     document.getElementById('loginScreen').style.display='flex';
     document.getElementById('loginErr').textContent = 'Não consegui carregar os dados das planilhas agora. Verifique a conexão e tente de novo. (' + e.message + ')';
     document.getElementById('loginErr').style.display='block';
+  }
+}
+// Atualiza os dados direto das planilhas sem sair do painel: busca tudo de novo e
+// redesenha as telas, voltando para a aba em que a pessoa estava.
+async function refreshData(){
+  const btn = document.getElementById('refreshBtn');
+  const lbl = document.getElementById('refreshLabel');
+  if(btn.disabled) return;
+  const prev = currentTab;
+  btn.disabled = true; btn.textContent = 'Atualizando…'; lbl.textContent = '';
+  try{
+    loadedCompanyKeys.clear();
+    await ensureDataLoaded(Object.keys(COMPANIES));
+    Object.values(charts).forEach(c=>c.destroy());
+    charts = {};
+    buildConsolidated();
+    buildCentroCustoMerged();
+    buildTabs();
+    const allowed = PROFILES[currentProfile].companies;
+    showTab(allowed.includes(prev) ? prev : allowed[0]);
+    const d = new Date();
+    lbl.textContent = 'Atualizado às ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    console.error(e);
+    lbl.textContent = 'Não consegui atualizar agora. Tente de novo.';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Atualizar dados';
   }
 }
 function logout(){
